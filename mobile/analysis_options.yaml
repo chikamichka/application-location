@@ -1,0 +1,5 @@
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # Rien de custom en Phase 0 — on garde les règles par défaut de flutter_lints.
