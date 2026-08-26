@@ -1,0 +1,11 @@
+{
+  "auth.email_already_used": "This email is already in use.",
+  "auth.invalid_credentials": "Incorrect email or password.",
+  "auth.invalid_token": "Invalid or expired token.",
+  "auth.invalid_refresh_token": "Invalid or expired refresh token.",
+  "auth.not_authenticated": "Authentication required.",
+  "users.not_found": "User not found.",
+  "kyc.session_creation_failed": "Unable to start identity verification.",
+  "kyc.webhook_invalid_signature": "Invalid webhook signature.",
+  "kyc.webhook_invalid_payload": "Invalid webhook payload."
+}

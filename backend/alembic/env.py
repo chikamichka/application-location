@@ -10,6 +10,7 @@ from alembic import context
 # depuis lequel `alembic` est invoqué.
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import app.models  # noqa: E402, F401 — enregistre tous les modèles sur Base.metadata
 from app.core.config import settings  # noqa: E402
 from app.db.session import Base  # noqa: E402
 
@@ -27,7 +28,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Metadata des modèles pour le support de l'autogenerate.
-# Aucun modèle métier n'est encore défini en Phase 0 (voir Phase 1) :
+# Modèles métier définis depuis la Phase 1 (voir app/models/) :
 # Base.metadata est donc vide pour l'instant, mais déjà branché.
 target_metadata = Base.metadata
 

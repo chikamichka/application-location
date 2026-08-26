@@ -46,6 +46,38 @@ d'environnement `DATABASE_URL`) — jamais dupliquée dans `alembic.ini`.
 Copier `.env.example` vers `.env.local` et adapter au besoin. `.env.local`
 n'est jamais commité (voir `.gitignore`).
 
+Nouvelles variables Phase 1 :
+- `JWT_SECRET_KEY` — générer avec `python3 -c "import secrets; print(secrets.token_hex(32))"`
+- `STRIPE_SECRET_KEY` — clé test Stripe (voir Phase 0)
+- `STRIPE_IDENTITY_WEBHOOK_SECRET` — récupérée via `stripe listen --forward-to localhost:8000/webhooks/stripe-identity` (Stripe CLI) en local, ou depuis le dashboard Stripe (Developers → Webhooks) une fois un endpoint configuré
+
+## Auth & profil (Phase 1)
+
+- `POST /auth/register` — email + mot de passe (hashé en argon2)
+- `POST /auth/login` — renvoie `access_token` (15 min) + `refresh_token` (30 jours)
+- `POST /auth/refresh` — échange le refresh token contre un nouvel access token
+- `GET /users/me` / `PATCH /users/me` — nécessite `Authorization: Bearer <access_token>`
+
+Tout est testable directement via Swagger UI : http://localhost:8000/docs
+
+## KYC — Stripe Identity (Phase 1, sandbox)
+
+- `POST /kyc/start` (authentifié) — crée une session Stripe Identity, passe `identity_status` à `pending`
+- `POST /webhooks/stripe-identity` — reçoit les événements Stripe (signature vérifiée), met à jour `identity_status`
+
+**Tester le webhook en local** (nécessite le Stripe CLI, https://stripe.com/docs/stripe-cli) :
+```bash
+stripe listen --forward-to localhost:8000/webhooks/stripe-identity
+# note le "whsec_..." affiché -> à mettre dans STRIPE_IDENTITY_WEBHOOK_SECRET
+
+stripe trigger identity.verification_session.verified
+```
+
+## i18n
+
+Langue déduite de l'en-tête `Accept-Language` (`fr` par défaut, `en` sinon).
+Fichiers de traduction : `app/locales/fr.json` / `app/locales/en.json`.
+
 ## Lint & tests
 
 ```bash

@@ -22,5 +22,18 @@ class Settings(BaseSettings):
     # Base de données
     database_url: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/outilspret_dev"
 
+    # Auth JWT
+    jwt_secret_key: str = "change-me-in-env-local"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 30
+
+    # Stripe (mode test — voir Phase 0 pour la création du compte)
+    stripe_secret_key: str = ""
+    stripe_identity_webhook_secret: str = ""
+
+    # i18n — français par défaut (exigence légale québécoise, voir brief Phase 0)
+    default_locale: str = "fr"
+
 
 settings = Settings()
