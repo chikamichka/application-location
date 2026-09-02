@@ -9,6 +9,7 @@ from app.models.identity_verification import IdentityVerification
 from app.models.message import Message
 from app.models.review import Review
 from app.models.tool import Tool
+from app.models.tool_photo import ToolPhoto
 from app.models.user import IdentityStatus, User
 
 __all__ = [
@@ -16,6 +17,7 @@ __all__ = [
     "IdentityStatus",
     "IdentityVerification",
     "Tool",
+    "ToolPhoto",
     "AvailabilitySlot",
     "Booking",
     "Review",

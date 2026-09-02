@@ -78,6 +78,28 @@ stripe trigger identity.verification_session.verified
 Langue déduite de l'en-tête `Accept-Language` (`fr` par défaut, `en` sinon).
 Fichiers de traduction : `app/locales/fr.json` / `app/locales/en.json`.
 
+## Stockage — MinIO (Phase 2, dev local)
+
+Auto-hébergé via `docker-compose.yml` (service `storage` + `storage-init` qui
+crée le bucket automatiquement au démarrage) — **zéro inscription externe,
+zéro carte bancaire**. Console web d'administration : http://localhost:9001
+(identifiants par défaut `minioadmin` / `minioadmin`, à changer avant toute
+mise en production).
+
+Le code (`app/core/storage.py`) utilise `boto3` (client S3 standard) —
+basculer vers un vrai fournisseur cloud (Cloudflare R2, Backblaze B2, AWS S3)
+plus tard ne demande que de changer les 4 variables `STORAGE_*` dans
+`.env.local`, aucune ligne de code à toucher.
+
+## Annonces, photos, disponibilité, recherche (Phase 2)
+
+- `POST /tools` / `GET /tools/{id}` / `PATCH /tools/{id}` / `DELETE /tools/{id}` (soft-delete) / `GET /tools/mine`
+- `POST /tools/{id}/photos` (multipart/form-data, champ `file`) / `DELETE /tools/{id}/photos/{photo_id}` — limite configurable via `MAX_PHOTOS_PER_TOOL` (8 par défaut)
+- `POST /tools/{id}/availability` (bloquer/débloquer une plage de dates) / `GET /tools/{id}/availability?from=...&to=...`
+- `GET /tools/search?keyword=&category=&from=&to=&lat=&lng=&radius_km=` — logique de disponibilité réutilisée depuis `app/services/availability.py` (même fonction qui servira aux réservations en Phase 4), distance calculée par formule haversine (`app/services/geo.py`, pas de PostGIS)
+
+Tout testable via Swagger UI : http://localhost:8000/docs
+
 ## Lint & tests
 
 ```bash

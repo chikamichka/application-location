@@ -13,7 +13,6 @@ from unittest.mock import patch
 
 import stripe
 
-from app.db.session import SessionLocal
 from app.models.identity_verification import IdentityVerification
 
 
@@ -30,7 +29,7 @@ def test_kyc_start_requires_authentication(client):
     assert response.status_code == 401
 
 
-def test_kyc_start_creates_session_and_sets_pending_status(client, registered_user):
+def test_kyc_start_creates_session_and_sets_pending_status(client, registered_user, db_session):
     with patch(
         "stripe.identity.VerificationSession.create",
         return_value=_fake_verification_session(),
@@ -52,17 +51,13 @@ def test_kyc_start_creates_session_and_sets_pending_status(client, registered_us
     assert me.json()["identity_status"] == "pending"
 
     # Une ligne identity_verifications a bien été créée
-    db = SessionLocal()
-    try:
-        verification = (
-            db.query(IdentityVerification)
-            .filter(IdentityVerification.provider_verification_id == "vs_test_123")
-            .first()
-        )
-        assert verification is not None
-        assert verification.provider == "stripe_identity"
-    finally:
-        db.close()
+    verification = (
+        db_session.query(IdentityVerification)
+        .filter(IdentityVerification.provider_verification_id == "vs_test_123")
+        .first()
+    )
+    assert verification is not None
+    assert verification.provider == "stripe_identity"
 
 
 def test_kyc_start_returns_502_when_stripe_errors(client, registered_user):

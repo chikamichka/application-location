@@ -7,5 +7,11 @@
   "users.not_found": "User not found.",
   "kyc.session_creation_failed": "Unable to start identity verification.",
   "kyc.webhook_invalid_signature": "Invalid webhook signature.",
-  "kyc.webhook_invalid_payload": "Invalid webhook payload."
+  "kyc.webhook_invalid_payload": "Invalid webhook payload.",
+  "tools.not_found": "Listing not found.",
+  "tools.not_owner": "You are not the owner of this listing.",
+  "photos.not_found": "Photo not found.",
+  "photos.limit_reached": "Maximum number of photos reached for this listing.",
+  "photos.upload_failed": "Photo upload failed.",
+  "photos.invalid_file": "Invalid image file."
 }
