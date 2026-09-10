@@ -36,12 +36,6 @@ class Settings(BaseSettings):
     # swappable vers Cloudflare R2/Backblaze B2/AWS S3 en changeant juste ces
     # valeurs, le code applicatif ne connaît que l'API S3 standard via boto3)
     storage_endpoint_url: str = "http://storage:9000"
-    # Endpoint utilisé UNIQUEMENT pour générer les URLs présignées (lecture
-    # depuis un navigateur/appareil externe au réseau Docker). "storage" n'est
-    # résolvable qu'entre containers — le client final a besoin de
-    # "localhost" (ou l'IP réelle de la machine). Avec un vrai fournisseur
-    # cloud (R2/B2) plus tard, cette valeur sera identique à storage_endpoint_url.
-    storage_public_endpoint_url: str = "http://localhost:9000"
     storage_access_key: str = "minioadmin"
     storage_secret_key: str = "minioadmin"
     storage_bucket_name: str = "outilspret-media"

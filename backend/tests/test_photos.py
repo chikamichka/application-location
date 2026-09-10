@@ -1,10 +1,11 @@
-"""Tests des photos d'annonces — le stockage (MinIO) est MOCKÉ ici.
+"""Tests des photos d'annonces — le STOCKAGE (upload/delete vers MinIO) est
+MOCKÉ ici (moto n'intercepte pas les endpoints S3 personnalisés comme
+MinIO). En revanche, la génération de l'URL (`build_media_url`) est une
+fonction pure (chemin relatif "/media/{storage_key}", pas d'appel réseau,
+voir Phase 3 section 4.2) — aucun mock nécessaire pour ça.
 
-Comme pour Stripe en Phase 1 : `moto` n'intercepte pas les appels avec un
-`endpoint_url` personnalisé (MinIO n'est pas un vrai endpoint AWS), donc on
-mocke directement nos fonctions `upload_file`/`delete_file`/`get_presigned_url`
-plutôt que la couche réseau. Le vrai test contre un MinIO réel se fait sur la
-machine de l'utilisateur (voir résumé de fin de phase).
+Le vrai test d'upload contre un MinIO réel se fait sur la machine de
+l'utilisateur (voir résumé de fin de phase).
 """
 
 import io
@@ -24,10 +25,7 @@ def _fake_image_file(name: str = "photo.jpg"):
 def test_upload_photo_by_owner_succeeds(client, registered_user, create_tool):
     tool = create_tool(registered_user)
 
-    with (
-        patch("app.api.tool_photos.upload_file") as mock_upload,
-        patch("app.core.storage.get_presigned_url", return_value="https://fake-url/photo.jpg"),
-    ):
+    with patch("app.api.tool_photos.upload_file") as mock_upload:
         response = client.post(
             f"/tools/{tool['id']}/photos",
             files=_fake_image_file(),
@@ -37,7 +35,7 @@ def test_upload_photo_by_owner_succeeds(client, registered_user, create_tool):
     assert response.status_code == 201, response.text
     body = response.json()
     assert body["position"] == 0
-    assert body["url"] == "https://fake-url/photo.jpg"
+    assert body["url"].startswith(f"/media/tools/{tool['id']}/")
     mock_upload.assert_called_once()
 
 
@@ -69,10 +67,7 @@ def test_upload_enforces_max_photos_limit(client, registered_user, create_tool, 
     monkeypatch.setattr(settings, "max_photos_per_tool", 1)
     tool = create_tool(registered_user)
 
-    with (
-        patch("app.api.tool_photos.upload_file"),
-        patch("app.core.storage.get_presigned_url", return_value="https://fake-url/photo.jpg"),
-    ):
+    with patch("app.api.tool_photos.upload_file"):
         first = client.post(
             f"/tools/{tool['id']}/photos",
             files=_fake_image_file("a.jpg"),
@@ -91,10 +86,7 @@ def test_upload_enforces_max_photos_limit(client, registered_user, create_tool, 
 def test_delete_photo_by_owner_succeeds(client, registered_user, create_tool):
     tool = create_tool(registered_user)
 
-    with (
-        patch("app.api.tool_photos.upload_file"),
-        patch("app.core.storage.get_presigned_url", return_value="https://fake-url/photo.jpg"),
-    ):
+    with patch("app.api.tool_photos.upload_file"):
         upload_response = client.post(
             f"/tools/{tool['id']}/photos",
             files=_fake_image_file(),
@@ -119,10 +111,7 @@ def test_delete_photo_by_non_owner_returns_403(
 ):
     tool = create_tool(registered_user)
 
-    with (
-        patch("app.api.tool_photos.upload_file"),
-        patch("app.core.storage.get_presigned_url", return_value="https://fake-url/photo.jpg"),
-    ):
+    with patch("app.api.tool_photos.upload_file"):
         upload_response = client.post(
             f"/tools/{tool['id']}/photos",
             files=_fake_image_file(),
@@ -139,10 +128,7 @@ def test_delete_photo_by_non_owner_returns_403(
 def test_get_tool_includes_uploaded_photos(client, registered_user, create_tool):
     tool = create_tool(registered_user)
 
-    with (
-        patch("app.api.tool_photos.upload_file"),
-        patch("app.core.storage.get_presigned_url", return_value="https://fake-url/photo.jpg"),
-    ):
+    with patch("app.api.tool_photos.upload_file"):
         client.post(
             f"/tools/{tool['id']}/photos",
             files=_fake_image_file(),
@@ -152,4 +138,4 @@ def test_get_tool_includes_uploaded_photos(client, registered_user, create_tool)
 
     photos = response.json()["photos"]
     assert len(photos) == 1
-    assert photos[0]["url"] == "https://fake-url/photo.jpg"
+    assert photos[0]["url"].startswith(f"/media/tools/{tool['id']}/")

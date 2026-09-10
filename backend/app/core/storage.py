@@ -1,15 +1,21 @@
 """Client de stockage objet compatible S3.
 
-Utilise `boto3` (client S3 standard) pointé vers l'endpoint configuré dans
-les settings — MinIO auto-hébergé en dev local (voir docker-compose.yml,
-zéro inscription externe nécessaire), swappable vers Cloudflare R2 /
-Backblaze B2 / AWS S3 en ne changeant que la config, jamais ce module.
+Utilise `boto3` (client S3 standard) pointé vers l'endpoint interne
+(`storage_endpoint_url`) — MinIO auto-hébergé en dev local (voir
+docker-compose.yml, zéro inscription externe nécessaire), swappable vers
+Cloudflare R2 / Backblaze B2 / AWS S3 en ne changeant que la config, jamais
+ce module.
 
-Décision : les URLs de lecture sont des URLs **présignées à durée limitée**
-(`generate_presigned_url`) plutôt que des URLs publiques en dur. Ça marche
-de la même façon que le bucket soit public ou privé, quel que soit le
-fournisseur — pas besoin de configurer une politique de bucket public
-différente pour chaque prestataire.
+Décision Phase 3 (remplace les URLs présignées de la Phase 2, voir
+STATUT_Phase_2.md section 4bis) : le contenu est **streamé via l'API elle-
+même** (`GET /media/{storage_key}`, voir app/api/media.py) plutôt que via
+une URL signée pointant directement vers MinIO. Les URLs présignées avaient
+un défaut structurel : le host qui y figure doit être joignable par le
+client final, qui peut être un navigateur, l'émulateur Android (`10.0.2.2`),
+un appareil physique, ou plus tard un vrai domaine de prod — autant de hosts
+différents. En passant systématiquement par l'API (déjà résolue par le
+client depuis la Phase 0), cette classe de bug disparaît pour de bon : un
+seul host à connaître, quel que soit le client.
 """
 
 import uuid
@@ -20,13 +26,11 @@ from botocore.exceptions import ClientError
 
 from app.core.config import settings
 
-_PRESIGNED_URL_EXPIRY_SECONDS = 3600
 
-
-def _get_client(endpoint_url: str) -> "boto3.client":
+def _get_client() -> "boto3.client":
     return boto3.client(
         "s3",
-        endpoint_url=endpoint_url,
+        endpoint_url=settings.storage_endpoint_url,
         aws_access_key_id=settings.storage_access_key,
         aws_secret_access_key=settings.storage_secret_key,
         region_name=settings.storage_region,
@@ -38,14 +42,25 @@ class StorageError(Exception):
     """Levée pour toute erreur de communication avec le bucket."""
 
 
+class StorageObjectNotFound(StorageError):
+    """Levée spécifiquement quand la clé demandée n'existe pas dans le bucket."""
+
+
 def build_storage_key(tool_id: uuid.UUID, filename: str) -> str:
     extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
     return f"tools/{tool_id}/{uuid.uuid4().hex}.{extension}"
 
 
+def build_media_url(storage_key: str) -> str:
+    """Chemin RELATIF vers le proxy /media — le client (Flutter, navigateur)
+    préfixe avec son propre host API déjà connu (ex. `10.0.2.2:8000` en
+    émulateur), jamais un host de stockage direct."""
+    return f"/media/{storage_key}"
+
+
 def upload_file(storage_key: str, file_bytes: bytes, content_type: str | None) -> None:
     try:
-        _get_client(settings.storage_endpoint_url).put_object(
+        _get_client().put_object(
             Bucket=settings.storage_bucket_name,
             Key=storage_key,
             Body=file_bytes,
@@ -57,24 +72,19 @@ def upload_file(storage_key: str, file_bytes: bytes, content_type: str | None) -
 
 def delete_file(storage_key: str) -> None:
     try:
-        _get_client(settings.storage_endpoint_url).delete_object(
-            Bucket=settings.storage_bucket_name, Key=storage_key
-        )
+        _get_client().delete_object(Bucket=settings.storage_bucket_name, Key=storage_key)
     except ClientError as exc:
         raise StorageError(f"Échec de la suppression dans le bucket : {exc}") from exc
 
 
-def get_presigned_url(storage_key: str) -> str:
-    """Généré avec l'endpoint PUBLIC (storage_public_endpoint_url), pas
-    l'endpoint interne — cette URL est destinée à être ouverte par un
-    navigateur ou l'app mobile, en dehors du réseau Docker. Utiliser
-    l'endpoint interne ici produirait une URL avec un hôte ("storage")
-    injoignable depuis l'extérieur du réseau Docker."""
+def get_object_stream(storage_key: str):
+    """Renvoie l'objet boto3 brut (dict avec 'Body' streamable et
+    'ContentType') pour le endpoint proxy /media. Distingue "objet absent"
+    (404 pour l'utilisateur) des autres erreurs (502, souci du bucket)."""
     try:
-        return _get_client(settings.storage_public_endpoint_url).generate_presigned_url(
-            "get_object",
-            Params={"Bucket": settings.storage_bucket_name, "Key": storage_key},
-            ExpiresIn=_PRESIGNED_URL_EXPIRY_SECONDS,
-        )
+        return _get_client().get_object(Bucket=settings.storage_bucket_name, Key=storage_key)
     except ClientError as exc:
-        raise StorageError(f"Échec de génération de l'URL : {exc}") from exc
+        error_code = exc.response.get("Error", {}).get("Code", "")
+        if error_code in ("NoSuchKey", "404"):
+            raise StorageObjectNotFound(storage_key) from exc
+        raise StorageError(f"Échec de lecture du bucket : {exc}") from exc

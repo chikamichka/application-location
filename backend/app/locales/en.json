@@ -13,5 +13,6 @@
   "photos.not_found": "Photo not found.",
   "photos.limit_reached": "Maximum number of photos reached for this listing.",
   "photos.upload_failed": "Photo upload failed.",
-  "photos.invalid_file": "Invalid image file."
+  "photos.invalid_file": "Invalid image file.",
+  "media.not_found": "File not found."
 }

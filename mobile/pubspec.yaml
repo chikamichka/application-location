@@ -11,7 +11,27 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   http: ^1.2.2
+  http_parser: ^4.0.2
+  # Stockage sécurisé des tokens JWT (Android Keystore) — demandé explicitement
+  # par le brief plutôt que SharedPreferences (non chiffré).
+  flutter_secure_storage: ^9.2.2
+  # State management minimal (auth, langue courante) — choix par défaut car
+  # officiellement recommandé par l'équipe Flutter, léger, pas de génération
+  # de code requise (contrairement à Riverpod/Bloc, overkill pour ce besoin).
+  provider: ^6.1.2
+  # Webview pour le flux Stripe Identity (KYC) — voir brief 4.3.
+  webview_flutter: ^4.10.0
+  # Sélection de photos depuis la galerie — upload d'annonces (brief 4.5).
+  image_picker: ^1.1.2
+  # Géolocalisation pour la recherche par rayon (brief 4.6).
+  geolocator: ^13.0.2
+  # Formatage de dates localisé (calendrier de disponibilité) — dépendance
+  # transitive de flutter_localizations de toute façon, autant l'utiliser
+  # directement plutôt que formater les dates à la main.
+  intl: ^0.20.2
 
 dev_dependencies:
   flutter_test:
@@ -20,3 +40,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - lib/l10n/fr.json
+    - lib/l10n/en.json

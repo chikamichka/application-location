@@ -13,5 +13,6 @@
   "photos.not_found": "Photo introuvable.",
   "photos.limit_reached": "Nombre maximum de photos atteint pour cette annonce.",
   "photos.upload_failed": "Échec de l'envoi de la photo.",
-  "photos.invalid_file": "Fichier image invalide."
+  "photos.invalid_file": "Fichier image invalide.",
+  "media.not_found": "Fichier introuvable."
 }

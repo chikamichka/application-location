@@ -20,10 +20,11 @@ router = APIRouter(prefix="/tools", tags=["tools"])
 
 
 def build_tool_response(db: Session, tool: Tool) -> ToolResponse:
-    """Construit la réponse d'une annonce avec ses photos (URLs présignées
-    générées à la volée, jamais stockées). Réutilisé par tous les endpoints
-    qui renvoient un ou plusieurs `Tool` (create, get, update, mine, search)."""
-    from app.core.storage import get_presigned_url  # import tardif : évite un cycle
+    """Construit la réponse d'une annonce avec ses photos. `url` est un
+    chemin relatif vers /media (voir app/core/storage.py) — le client
+    préfixe avec son propre host API. Réutilisé par tous les endpoints qui
+    renvoient un ou plusieurs `Tool` (create, get, update, mine, search)."""
+    from app.core.storage import build_media_url  # import tardif : évite un cycle
 
     photos = (
         db.query(ToolPhoto)
@@ -37,7 +38,7 @@ def build_tool_response(db: Session, tool: Tool) -> ToolResponse:
             id=photo.id,
             position=photo.position,
             created_at=photo.created_at,
-            url=get_presigned_url(photo.storage_key),
+            url=build_media_url(photo.storage_key),
         )
         for photo in photos
     ]

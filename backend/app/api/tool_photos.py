@@ -7,7 +7,13 @@ from app.api.deps import get_current_user
 from app.api.tools import get_owned_tool_or_403
 from app.core.config import settings
 from app.core.i18n import get_locale, translate
-from app.core.storage import StorageError, build_storage_key, delete_file, upload_file
+from app.core.storage import (
+    StorageError,
+    build_media_url,
+    build_storage_key,
+    delete_file,
+    upload_file,
+)
 from app.db.session import get_db
 from app.models.tool_photo import ToolPhoto
 from app.models.user import User
@@ -28,8 +34,6 @@ def upload_tool_photo(
     db: Session = Depends(get_db),
     locale: str = Depends(get_locale),
 ) -> ToolPhotoResponse:
-    from app.core.storage import get_presigned_url  # import tardif : évite un cycle
-
     tool = get_owned_tool_or_403(db, tool_id, current_user, locale)
 
     if not file.content_type or not file.content_type.startswith("image/"):
@@ -65,7 +69,7 @@ def upload_tool_photo(
         id=photo.id,
         position=photo.position,
         created_at=photo.created_at,
-        url=get_presigned_url(photo.storage_key),
+        url=build_media_url(photo.storage_key),
     )
 
 
