@@ -38,3 +38,19 @@ def get_current_user(
         raise unauthorized
 
     return user
+
+
+def get_optional_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+    db: Session = Depends(get_db),
+    locale: str = Depends(get_locale),
+) -> User | None:
+    if credentials is None:
+        return None
+
+    try:
+        user_id = decode_token(credentials.credentials, TokenType.ACCESS)
+    except InvalidTokenError:
+        return None
+
+    return db.get(User, user_id)
